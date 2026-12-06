@@ -30,8 +30,12 @@ you on day one.
   </tr>
 </table>
 
-<sub>The tablet capture is a real device with the computer's name, the town, the song and its cover replaced; the
-other two come from the web demo, which only has made-up data.</sub>
+<p align="center"><img src="docs/screenshots/glass-agent.png" width="900" alt="The desktop agent's settings page on a real computer: the glass sidebar, the page list and the layout editor of the Home page"><br>
+<sub>The desktop agent's settings page (http://127.0.0.1:8765) on a real computer.</sub></p>
+
+<sub>The tablet capture and the agent capture come from a real setup, with the computer's name, the town, the song and
+its cover replaced (and any address, user name or key hidden); the other two come from the web demo, which only has
+made-up data.</sub>
 
 ## What's different in this fork
 
