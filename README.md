@@ -17,6 +17,21 @@ original does (a full-screen Android app, a small desktop agent, a browser-based
 30+ templates) and changes three things: how the panel looks, how fast it runs on old tablets, and how much it shows
 you on day one.
 
+<table>
+  <tr>
+    <td width="34%" align="center"><img src="docs/screenshots/glass-tablet.png" alt="The panel upright on an old tablet without a GPU: clock and weather, a GPU card, now playing, CPU, GPU, RAM and network tiles with charts, and a floating tab bar"></td>
+    <td width="66%" align="center"><img src="docs/screenshots/glass-panel.png" alt="The panel in landscape with a GPU: see-through glass tiles over a dark wallpaper and a frosted tab bar"><br><br>
+      <img src="docs/screenshots/glass-settings.png" alt="The agent's settings page: a floating glass sidebar, the page list and the layout editor"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>A 2015 Galaxy Tab E, upright: solid glass, drawn by the CPU</sub></td>
+    <td align="center"><sub>Landscape with a GPU: real glass · the agent's settings page and layout editor</sub></td>
+  </tr>
+</table>
+
+<sub>The tablet capture is a real device with the computer's name, the town, the song and its cover replaced; the
+other two come from the web demo, which only has made-up data.</sub>
+
 ## What's different in this fork
 
 ### A glass look, by default
