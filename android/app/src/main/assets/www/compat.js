@@ -4,6 +4,18 @@
 // Note 7 are stuck on (the system WebView cannot always be updated there). Without these the module throws on the
 // first call and the whole panel stays black. Loaded as a classic script before i18n.js and main.js.
 (function () {
+  // A WebView without a GPU (an OpenGL ES 2.0-only chip such as the Mali-400 of a Galaxy Tab E: current WebViews no
+  // longer composite on it) draws every frame on the CPU. There a full-screen translucent layer costs ~300 ms a frame,
+  // so `no-gpu` on <html> lets the CSS and widgets leave such work out. No WebGL is the sign: it needs the same GPU.
+  try {
+    var probe = document.createElement('canvas');
+    var gl = probe.getContext('webgl') || probe.getContext('experimental-webgl');
+    if (!gl) document.documentElement.classList.add('no-gpu');
+    else if (gl.getExtension('WEBGL_lose_context')) gl.getExtension('WEBGL_lose_context').loseContext();
+  } catch (e) {
+    document.documentElement.classList.add('no-gpu');
+  }
+
   // Element.replaceChildren — Chromium 86. Used all over the panel's render paths.
   var proto = window.Element && window.Element.prototype;
   if (proto && typeof proto.replaceChildren !== 'function') {

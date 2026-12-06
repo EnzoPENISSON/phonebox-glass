@@ -664,8 +664,54 @@ export function whiteChartDash(index) {
 }
 
 /** Draws series as area charts. series: [{ data, color, max }] */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let chartSvgN = 0;
+/**
+ * A WebView without a GPU (compat.js marks it no-gpu) draws into a <canvas> but never shows it: the charts stay blank
+ * (seen on a Galaxy Tab E with WebView 153). There the same chart is drawn as an SVG laid over the canvas instead,
+ * which is ordinary page content; turning the canvas into an image would cost ~20 ms of PNG encoding per chart.
+ */
+function chartSvg(canvas, series, opts, white) {
+  let svg = canvas.__svg;
+  if (!svg || svg.parentNode !== canvas.parentNode) {
+    svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'chart-svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.__id = `cs${++chartSvgN}`;
+    canvas.after(svg);
+    canvas.__svg = svg;
+  }
+  const w = canvas.clientWidth, hh = canvas.clientHeight;
+  const cs = getComputedStyle(canvas);
+  svg.style.cssText = `position:absolute;left:${canvas.offsetLeft}px;top:${canvas.offsetTop}px;width:${w}px;height:${hh}px;` +
+    `opacity:${cs.opacity};pointer-events:none;overflow:visible`;
+  svg.setAttribute('viewBox', `0 0 ${w} ${hh}`);
+  const top = 4, step = w / (HIST - 1);
+  const rendered = (white ? series.map((s, i) => ({ ...s, dash: whiteChartDash(i) })) : series).filter((s) => s.data.length >= 2);
+  const pts = ({ data, max = 1 }) => {
+    max = max || 1;
+    const x0 = w - (data.length - 1) * step;
+    const y = (v) => (hh - (Math.min(v, max) / max) * (hh - top)).toFixed(1);
+    return { x0, d: data.map((v, i) => `${i ? 'L' : 'M'}${(x0 + i * step).toFixed(1)} ${y(v)}`).join('') };
+  };
+  let defs = '', fills = '', lines = '';
+  if (opts.grid) for (let i = 1; i < 4; i++) { const y = Math.round((hh * i) / 4) + 0.5; lines += `<path d="M0 ${y}H${w}" stroke="${white ? '#bcbcbc' : 'rgba(255,255,255,0.06)'}" stroke-width="1"/>`; }
+  rendered.forEach((s, i) => {
+    const { x0, d } = pts(s), id = `${svg.__id}g${i}`;
+    defs += `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity="${white ? 0.094 : 0.333}"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`;
+    fills += `<path d="${d}L${w} ${hh}L${x0.toFixed(1)} ${hh}Z" fill="url(#${id})"/>`;
+    lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.6" stroke-linejoin="round"${white && s.dash.length ? ` stroke-dasharray="${s.dash.join(' ')}"` : ''}/>`;
+  });
+  svg.innerHTML = `<defs>${defs}</defs>${fills}${lines}`;
+}
+
 export function chart(canvas, series, opts = {}) {
   if (!canvas.clientWidth) return;
+  if (document.documentElement.classList.contains('no-gpu')) {
+    chartSvg(canvas, series, opts, document.body.dataset.theme === 'white');
+    return;
+  }
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   const white = document.body.dataset.theme === 'white';
@@ -781,7 +827,7 @@ export const METRICS = {
       const g = gpuOf(s);
       if (!g) return tp('No GPU data');
       const detail = [g.hotSpot != null ? tpv('Hot spot {n}°', { n: Math.round(g.hotSpot) }) : null,
-        g.fan != null ? tpv('Fan {n}%', { n: Math.round(g.fan) }) : g.fanRpm != null ? tpv('Fan {n} rpm', { n: Math.round(g.fanRpm) }) : null,
+        g.fan != null ? tpv('Fan {n}%', { n: Math.round(g.fan) }) : g.fanRpm === 0 ? tp('Fan stopped') : g.fanRpm != null ? tpv('Fan {n} rpm', { n: Math.round(g.fanRpm) }) : null,
         g.clock != null ? `${Math.round(g.clock)} MHz` : null].filter(Boolean);
       return detail.length ? detail.join(' · ') : (g.temp != null ? tp('Temperature') : tp('No GPU data'));
     } },
@@ -2472,9 +2518,13 @@ export function togglePagePaused() {
   return setPagePaused(!pagePaused, { feedback: true });
 }
 
+/** The Glass theme keeps the page bar shown as a floating tab bar; with one page, only its overview key is left. */
+const glassBar = () => document.documentElement.dataset.theme === 'glass' && pages.length > 0;
+
 export function buildDots() {
   const dots = $('dots');
-  if (pages.length < 2) {
+  const tabs = glassBar();
+  if (pages.length < 2 && !tabs) {
     pagePauseBtn = pageAllBtn = null;
     dots.replaceChildren();
     dots.classList.remove('paused');
@@ -2508,6 +2558,7 @@ export function buildDots() {
     openOverview();
   });
   dots.style.setProperty('--n', pages.length);
+  dots.classList.toggle('glass-one', tabs && pages.length < 2);
   dots.replaceChildren(...pages.map(dot), pageAllBtn, pagePauseBtn);
   dots.hidden = false;
   syncPagePauseUi();
@@ -3016,9 +3067,12 @@ function showPageBar() {
   pageBarTimer = setTimeout(close, 5000);
 }
 export function applyPageBar() {
-  const mode = pageBarMode(), side = pageBarSide(), edge = controlsSide();
-  const docked = mode === 'bar' && pages.length > 1;
-  const shown = docked || (mode === 'auto' && pageBarOpen);
+  // Glass: a floating tab bar at the foot (or the top, with the controls there), always shown and never docked
+  const tabs = glassBar();
+  const mode = tabs ? 'bar' : pageBarMode(), side = tabs ? 'bottom' : pageBarSide(), edge = controlsSide();
+  const docked = !tabs && mode === 'bar' && pages.length > 1;
+  const shown = tabs || docked || (mode === 'auto' && pageBarOpen);
+  document.body.classList.toggle('glass-tabs', tabs && pages.length > 1);
   const key = `${mode}|${side}|${docked}|${shown}|${edge}`;
   if (key === pageBarKey) return;
   const [wasMode, wasSide, wasDocked] = pageBarKey.split('|');
@@ -3769,10 +3823,15 @@ function applyWallpaper(w = {}) {
 
 function applyTheme() {
   const theme = cfg.display?.theme;
-  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal'].includes(theme) ? theme : 'default';
+  // Glass is the look a panel starts with ("drive" was its first name); "default" is the earlier one, kept for whoever chose it
+  const name = theme === 'drive' ? 'glass'
+    : ['default', 'amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'glass'].includes(theme) ? theme : 'glass';
+  const wasGlass = document.documentElement.dataset.theme === 'glass';
   document.body.dataset.theme = name;
   // on <html> too: theme-instrument.css sets its colours there, for everything under it (#1260)
   document.documentElement.dataset.theme = name;
+  // Glass keeps the page bar shown as a floating tab bar, also with one page: build it again when that changes
+  if (wasGlass !== (name === 'glass') && pages.length) { buildDots(); applyPageBar(); }
   return name;
 }
 
@@ -3787,10 +3846,10 @@ export function applyDisplay() {
   // user chose a colour of their own (#1260)
   // and the terminal theme its phosphor green
   const stock = !d.accent || d.accent.toLowerCase() === '#2dd4bf';
-  const accent = (theme === 'instrument' || theme === 'terminal') && stock ? null : hexToRgb(d.accent);
+  const accent = (theme === 'instrument' || theme === 'terminal' || theme === 'glass') && stock ? null : hexToRgb(d.accent);
   const before = DEFAULT_AMBIENT;
   const beforeTint = artTint;
-  DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : theme === 'terminal' ? '51, 255, 102' : '45, 212, 191');
+  DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : theme === 'terminal' ? '51, 255, 102' : theme === 'glass' ? '10, 132, 255' : '45, 212, 191');
   document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);
   artTint = d.artTint !== false;
   if (before !== DEFAULT_AMBIENT || beforeTint !== artTint || !artTint) setAmbient(artTint ? currentArtColor : null);
@@ -4032,7 +4091,10 @@ window.onAgentStream = (event, data) => {
   if (event === 'close') { streamOn = false; return; }
   let d;
   try { d = JSON.parse(data); } catch (_) { return; }
-  if (event === 'state') { applyState(d); for (const e of evPre || []) evOffer(e); evPre = null; }
+  // a state only comes over an open stream. The shell sends "open" as soon as it connects, and at app start that can be
+  // before this page has loaded (seconds on a slow tablet): the "open" is lost, and without this the poll below would
+  // ask for the state every second next to the stream for as long as the app runs, drawing the panel twice as often
+  if (event === 'state') { streamOn = true; applyState(d); for (const e of evPre || []) evOffer(e); evPre = null; }
   else if (event === 'work') applyWork(d);
   else if (event === 'spectrum') window.dispatchEvent(new CustomEvent('phonebox-spectrum', { detail: d }));
   else if (event === 'event') { if (evPre) { evPre.push(d); if (evPre.length > 100) evPre.shift(); } else evOffer(d); }

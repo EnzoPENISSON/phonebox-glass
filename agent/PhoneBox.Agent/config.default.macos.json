@@ -131,15 +131,7 @@
   // music, clock, focus, world, dashboard, devops, feeds, ambient, markets, daily, status, calm) and is replaced by
   // its widgets on the first save.
   "pages": [
-    { "template": "home" },
-    { "template": "ai" },
-    { "template": "work" },
-    { "template": "system" },
-    { "template": "procs" },
-    { "template": "deck" },
-    { "template": "music" },
-    { "template": "focus", "enabled": false },
-    { "template": "world", "enabled": false }
+    { "template": "home" }
   ],
 
   // Shortcut keys. The phone only sends the "id"; commands live in this file only.

@@ -192,7 +192,18 @@ W.media = {
     // the song will continue from; it seeks on release, not while moving. Meanwhile the once-a-second state and the 250 ms
     // refresh leave the bar alone (see update()).
     const bar = q('.bar'), tip = q('.scrub-tip');
-    let scrub = null, seekTimer = 0, ariaSec = -1; // scrub: { id, ms, key } while held
+    let scrub = null, seekTimer = 0, ariaSec = -1, barShown = ''; // scrub: { id, ms, key } while held
+    // drawn on the CPU (no GPU, compat.js) every frame is costly: there the bar and its time move once a second, whether
+    // the 250 ms tick or the state that arrives each second gets to the new second first (the other then draws nothing)
+    const noGpu = document.documentElement.classList.contains('no-gpu');
+    const barDue = (pos) => {
+      const k = trackKey() + '\n' + Math.floor(pos / 1000);
+      if (k === barShown) return false;
+      barShown = k;
+      return true;
+    };
+    // the agent sends the whole state every second: text that did not change is left alone, or it is laid out and drawn again
+    const setText = (sel, s) => { const el = q(sel); if (el.textContent !== s) el.textContent = s; };
     const canScrub = () => !!(media && media.durMs > 0 && media.canSeek);
     // which song a held bar belongs to: a different one underneath (next track) cancels the scrub instead of seeking it
     const trackKey = () => (media ? [media.phone ? 'phone' : 'computer', media.app, media.title, media.durMs].join('\n') : ''); // the source too: a pending seek must not follow a switch to the other one
@@ -219,6 +230,7 @@ W.media = {
       // whole milliseconds: the agent refuses a fraction, and a time counted on from the playing song has one
       const ms = Math.round(scrub.ms);
       scrub = null;
+      barShown = ''; // the bar showed the chosen time: the song's own is drawn again at the next update
       bar.classList.remove('scrubbing');
       if (!commit || !canScrub() || key !== trackKey()) return; // checked again: the song may have changed since it was held
       haptic();
@@ -302,10 +314,15 @@ W.media = {
     });
 
     return {
+      // without a GPU the bar moves with the clock's second ('tick') instead of the 250 ms 'fast' one: both then change
+      // the screen in the same frame, where apart they would cost a frame each (~45 ms of CPU every time there)
+      needs: noGpu ? W.media.needs.map((k) => (k === 'fast' ? 'tick' : k)) : undefined,
       update(kind) {
         if (scrub && scrub.key !== trackKey()) endScrub(false); // the song changed under the finger
-        if (kind === 'fast') {
+        if (kind === 'fast' || kind === 'tick') {
           if (!media || scrub) return; // while the bar is held it shows the chosen time, not the song's
+          // drawn on the CPU (no GPU, compat.js), each frame is costly: the bar moves once a second there, with the time
+          if (noGpu && !barDue(mediaPosMs(media))) return;
           if (media.durMs > 0) {
             const pos = mediaPosMs(media);
             q('.fill').style.width = (pos / media.durMs) * 100 + '%';
@@ -337,7 +354,7 @@ W.media = {
           endScrub(false);
           box.classList.remove('playing');
           q('.m-app-name').textContent = tp('Media');
-          sourceIcon.replaceChildren();
+          sourceIcon.replaceChildren(); sourceIcon.dataset.app = '';
           q('.m-title').textContent = t('w.nothingPlaying');
           q('.m-artist').textContent = t('w.pressToResume');
           q('.fill').style.width = '0';
@@ -347,23 +364,23 @@ W.media = {
           return;
         }
         box.classList.toggle('playing', m.playing);
-        q('.m-app-name').textContent = m.app || tp('Media');
-        sourceIcon.innerHTML = sourceIcons[m.app] || '';
-        q('.m-title').textContent = m.title || tp('Unknown track');
-        q('.m-artist').textContent = [m.artist, m.album].filter(Boolean).join(' · ') || '—';
+        setText('.m-app-name', m.app || tp('Media'));
+        if (sourceIcon.dataset.app !== (m.app || '')) { sourceIcon.dataset.app = m.app || ''; sourceIcon.innerHTML = sourceIcons[m.app] || ''; }
+        setText('.m-title', m.title || tp('Unknown track'));
+        setText('.m-artist', [m.artist, m.album].filter(Boolean).join(' · ') || '—');
         if (m.app === 'Internet Radio' && !(m.durMs > 0)) {
           q('.fill').style.width = m.playing ? '100%' : '0';
           q('.m-pos').textContent = fmtTime(m.posMs || 0);
           q('.m-dur').textContent = m.playing ? tp('LIVE') : '0:00';
         } else {
-          q('.m-dur').textContent = fmtTime(m.durMs);
+          setText('.m-dur', fmtTime(m.durMs));
           if (!(m.durMs > 0)) { q('.fill').style.width = '0'; q('.m-pos').textContent = '0:00'; } // nothing left from the song before
         }
         // the slider's range and value for assistive technology (its maximum defaults to 100 without this)
         if (m.durMs > 0) {
           bar.setAttribute('aria-valuemax', Math.max(1, Math.round(m.durMs / 1000)));
           bar.setAttribute('aria-disabled', String(!m.canSeek));
-          if (media && !scrub) {
+          if (media && !scrub && (!noGpu || barDue(nowMs()))) {
             const pos = nowMs();
             q('.fill').style.width = (pos / m.durMs) * 100 + '%';
             q('.m-pos').textContent = fmtTime(pos);

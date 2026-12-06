@@ -65,6 +65,10 @@ body::before {
   pointer-events: none;
 }
 
+/* without a GPU (compat.js) the glow is redrawn on the CPU with every frame anything on screen changes, ~300 ms each
+   on a Galaxy Tab E: the panel goes without it there */
+html.no-gpu body::before { display: none; }
+
 /* the wallpaper (Settings › Display): behind the pages, darkened by --wp-dim and blurred by --wp-blur; a blurred
    picture reaches past the screen's edges so the blur does not fade them out */
 #wallpaper {

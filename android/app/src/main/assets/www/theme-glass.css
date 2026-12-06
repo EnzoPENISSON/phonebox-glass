@@ -1,0 +1,275 @@
+/* Glass theme (Settings › Display › Theme), the default look, after the glass of a current iPhone: big continuous
+   corners, white type set heavy and tight, grey secondary text, the system colours for what the metrics mean, and a
+   floating capsule tab bar at the foot of the screen instead of a strip that takes room from the widgets.
+   Two tiers, measured on a Galaxy Tab E that has no GPU (compat.js marks such a WebView no-gpu, and draws every frame
+   on the CPU there):
+   - no GPU: "solid glass". Opaque tiles with a solid 1 px rim cost nothing extra, while a translucent rim, an inset
+     highlight or a gradient fill doubles or triples a frame (21 → 40–60 ms) and a wallpaper behind the pages costs 13×.
+   - with a GPU: real glass. A wallpaper, see-through tiles with a bright rim and a highlight along the top edge, and a
+     frosted tab bar the pages pass under.
+   The selectors sit on <html> because widgets read the metric colours with getComputedStyle(document.documentElement).
+   Chromium 83 like the rest of the panel: no :is(), color-mix() or inset without a fallback. */
+
+html[data-theme="glass"] {
+  --bg: #000;
+  --card: #1c1c1f;
+  --card-hi: #2c2c31;
+  --rim: #36363c;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #fff;
+  --muted: #98989f;
+  --dim: #636366;
+  /* the system colours: each metric keeps one hue, bright enough to read at a glance on black */
+  --cpu: #64d2ff;
+  --gpu: #30d158;
+  --ram: #bf5af2;
+  --swap: #ff375f;
+  --net: #ff9f0a;
+  --up: #5e5ce6;
+  --ping: #64d2ff;
+  --ok: #30d158;
+  --err: #ff453a;
+  --warn: #ff9f0a;
+  --info: #0a84ff;
+  --glass-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Roboto, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  /* the tab bar's height and its gap to the screen's edge; the pages keep that much room free below their widgets */
+  --tab-h: 58px;
+  --tab-gap: 12px;
+}
+html[data-theme="glass"],
+html[data-theme="glass"] body { background: #000; font-family: var(--glass-font); }
+
+/* ---------- tiles: solid glass ---------- */
+html[data-theme="glass"] .card {
+  background: var(--card);
+  border: 1px solid var(--rim);
+  border-radius: 24px;
+  border-radius: clamp(16px, 10cqmin, 30px);
+  box-shadow: none;
+}
+
+/* titles read as sentence-case labels in grey, not as tracked capitals */
+html[data-theme="glass"] .w-title,
+html[data-theme="glass"] .t-label,
+html[data-theme="glass"] .s-label,
+html[data-theme="glass"] .g-label,
+html[data-theme="glass"] .m-app {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--muted);
+}
+html[data-theme="glass"] .w-title,
+html[data-theme="glass"] .t-label,
+html[data-theme="glass"] .s-label { font-size: 13px; font-size: clamp(11px, 13cqh, 14px); }
+/* the metric's colour moves to a small round mark in front of its name */
+html[data-theme="glass"] .t-label::before,
+html[data-theme="glass"] .s-label::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  vertical-align: .05em;
+  border-radius: 50%;
+  background: var(--c, var(--dim));
+}
+
+/* ---------- readings: heavy, tight, tabular; large type gets negative tracking, small type none ---------- */
+html[data-theme="glass"] .t-val b,
+html[data-theme="glass"] .s-main b,
+html[data-theme="glass"] .g-val { font-weight: 700; letter-spacing: -0.03em; }
+html[data-theme="glass"] .t-val small { font-weight: 600; letter-spacing: 0; }
+/* the reading sits on a solid tile: no shadow to lift it off the chart (a blurred text shadow is costly on a CPU) */
+html[data-theme="glass"] .w-stat .t-val,
+html[data-theme="glass"] .w-stat .t-sub { text-shadow: none; }
+html[data-theme="glass"] .w-stat canvas,
+html[data-theme="glass"] .w-stat .chart-svg { opacity: .55; }
+
+/* ---------- clock: as on a lock screen, bold and tight ---------- */
+html[data-theme="glass"] .clock { font-weight: 700; letter-spacing: -0.045em; }
+html[data-theme="glass"] .clock .colon { opacity: 1; font-weight: 500; }
+html[data-theme="glass"] .clock .colon.dim { opacity: .4; }
+html[data-theme="glass"] .clock .sec,
+html[data-theme="glass"] .clock .ap { font-weight: 600; letter-spacing: 0; color: var(--muted); }
+html[data-theme="glass"] .date { color: var(--text); font-weight: 600; letter-spacing: -0.01em; }
+html[data-theme="glass"] .status { letter-spacing: 0; }
+html[data-theme="glass"] .dot.on { box-shadow: none; }
+
+/* ---------- now playing ---------- */
+html[data-theme="glass"] .art-wrap { box-shadow: none; border-radius: 14px; border-radius: clamp(10px, 6cqh, 18px); background: var(--card-hi); }
+html[data-theme="glass"] .m-title { font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+html[data-theme="glass"] .m-artist { font-weight: 500; }
+/* plain glyphs; pressed, a key answers on the touch itself */
+html[data-theme="glass"] .ic { transition: transform .1s ease-out, background .1s ease-out; }
+html[data-theme="glass"] .ic:active { transform: scale(.9); background: var(--card-hi); }
+html[data-theme="glass"] .ic.play { background: transparent; color: var(--text); width: 56px; height: 56px; }
+html[data-theme="glass"] .m-controls .ic:not(.sm) { width: 52px; height: 52px; }
+html[data-theme="glass"] .m-controls .ic:not(.sm) svg { width: 32px; height: 32px; }
+html[data-theme="glass"] .ic.play svg { width: 40px; height: 40px; }
+/* a thicker rounded track with no knob; the knob comes back only while the bar is held */
+html[data-theme="glass"] .bar::before { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .2); }
+html[data-theme="glass"] .fill { height: 6px; border-radius: 3px; }
+html[data-theme="glass"] .fill::after { transform: scale(0); }
+html[data-theme="glass"] .bar.scrubbing .fill::after { transform: scale(1.6); box-shadow: none; }
+html[data-theme="glass"] .bar:focus-visible .fill::after { transform: scale(1.6); box-shadow: none; }
+html[data-theme="glass"] .times { font-weight: 600; font-size: 12px; }
+html[data-theme="glass"] input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--text) var(--p, 50%), rgba(255, 255, 255, .2) var(--p, 50%)); }
+html[data-theme="glass"] input[type=range]::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -6px; box-shadow: none; }
+
+/* ---------- the floating tab bar (the page bar; main.js keeps it shown in this theme) ---------- */
+/* the pages leave room for it below their widgets, or above them when the controls are at the top */
+html[data-theme="glass"] body.glass-tabs:not(.controls-top) .page { padding-bottom: calc(var(--tab-h) + var(--tab-gap) * 2); }
+html[data-theme="glass"] body.glass-tabs.controls-top .page { padding-top: calc(var(--tab-h) + var(--tab-gap) * 2); }
+html[data-theme="glass"] #dots.pagebar {
+  /* absolute, not fixed: a WebView without a GPU (Galaxy Tab E, WebView 153) paints this bar as a fixed element at about
+     half the size of its own layout, while its taps land on the full-size one. The document never scrolls (html and
+     body are overflow: hidden), so absolute puts it in the same place */
+  position: absolute;
+  bottom: var(--tab-gap);
+  height: var(--tab-h);
+  padding: 5px;
+  gap: 2px;
+  background: var(--card);
+  border: 1px solid var(--rim);
+  border-radius: 999px;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+}
+html[data-theme="glass"] body.controls-top #dots.pagebar { top: var(--tab-gap); bottom: auto; }
+/* each tab: its icon centred over a short name, in a capsule of its own */
+html[data-theme="glass"] #dots.pagebar .dot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  min-width: 62px;
+  max-width: 96px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: transform .1s ease-out, background .15s ease-out, color .15s ease-out;
+}
+html[data-theme="glass"] #dots.pagebar .dot .dot-ic { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; font-size: 21px; line-height: 1; }
+html[data-theme="glass"] #dots.pagebar .dot .dot-ic svg { width: 22px; height: 22px; display: block; }
+html[data-theme="glass"] #dots.pagebar .dot-nm { font-size: 10.5px; font-weight: 600; letter-spacing: 0; max-width: 100%; }
+/* the current tab sits under a lens: a lighter capsule, its icon and name in the accent */
+html[data-theme="glass"] #dots.pagebar .dot.on { background: var(--card-hi); color: var(--accent, #0a84ff); }
+html[data-theme="glass"] #dots.pagebar .dot:active { transform: scale(.94); }
+html[data-theme="glass"] #dots.pagebar .dot.aim { box-shadow: inset 0 0 0 1.5px var(--accent, #0a84ff); }
+/* the overview and the pause: round keys at the end of the bar */
+html[data-theme="glass"] #dots.pagebar .page-all,
+html[data-theme="glass"] #dots.pagebar .page-pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--card-hi);
+  color: var(--text);
+  transition: transform .1s ease-out;
+}
+html[data-theme="glass"] #dots.pagebar .page-pause::before { content: none; }
+/* more pages than fit: the tabs scroll sideways under the overview key, which stays at the end of the bar */
+html[data-theme="glass"] #dots.pagebar { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+html[data-theme="glass"] #dots.pagebar::-webkit-scrollbar { display: none; }
+html[data-theme="glass"] #dots.pagebar .page-all { position: sticky; right: 0; z-index: 1; }
+/* the pause key shows only while the rotation is paused, to resume it; a long press on the bar pauses it */
+html[data-theme="glass"] #dots.pagebar .page-pause:not(.on) { display: none; }
+html[data-theme="glass"] #dots.pagebar .page-all svg { width: 18px; height: 18px; }
+html[data-theme="glass"] #dots.pagebar .page-pause svg { width: 14px; height: 14px; }
+html[data-theme="glass"] #dots.pagebar .page-all:active,
+html[data-theme="glass"] #dots.pagebar .page-pause:active { transform: scale(.92); }
+/* one page: no tabs, only the overview, as a round key in the corner that leaves the widgets their room */
+html[data-theme="glass"] #dots.pagebar.glass-one {
+  left: auto;
+  right: var(--tab-gap);
+  transform: none;
+  width: auto;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+html[data-theme="glass"] #dots.pagebar.glass-one .dot,
+html[data-theme="glass"] #dots.pagebar.glass-one .page-pause { display: none; }
+html[data-theme="glass"] #dots.pagebar.glass-one .page-all {
+  width: 52px;
+  height: 52px;
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--rim);
+}
+html[dir="rtl"][data-theme="glass"] #dots.pagebar.glass-one { right: auto; left: var(--tab-gap); }
+
+/* ---------- the overview: the same tiles; each page keeps the screen's shape, also when there is one ---------- */
+html[data-theme="glass"] #overview { background: #000; }
+html[data-theme="glass"] #ovGrid { grid-auto-rows: max-content; align-content: start; }
+html[data-theme="glass"] .ov-tile {
+  background: var(--card);
+  border-color: var(--rim);
+  border-radius: 22px;
+  aspect-ratio: 16 / 10;
+  transition: transform .1s ease-out;
+}
+html[data-theme="glass"] .ov-tile.on { border-color: var(--accent, #0a84ff); box-shadow: none; }
+html[data-theme="glass"] .ov-map span { background: var(--card-hi); border-radius: 7px; }
+html[data-theme="glass"] .ov-name { font-weight: 600; }
+html[data-theme="glass"] .ov-pc { border-radius: 999px; background: var(--card-hi); border-color: transparent; }
+html[data-theme="glass"] .ov-pc.on { background: var(--accent, #0a84ff); color: #fff; }
+
+/* ---------- real glass, where a GPU draws the panel ---------- */
+/* a deep wallpaper for the glass to sit on; the album-art glow of the default look comes back over it */
+html[data-theme="glass"]:not(.no-gpu) {
+  background: #000 linear-gradient(160deg, #0d1e44 0%, #05060c 46%, #26103f 100%) fixed;
+}
+html[data-theme="glass"]:not(.no-gpu) body { background: transparent; }
+/* the tiles: a thin film of light, a bright rim and a highlight where light catches the top edge. Over a smooth
+   wallpaper a blur would change nothing, so the tiles go without one */
+html[data-theme="glass"]:not(.no-gpu) .card {
+  background: rgba(255, 255, 255, .07);
+  border-color: rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 12px 32px rgba(0, 0, 0, .28);
+}
+html[data-theme="glass"]:not(.no-gpu) .art-wrap { box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+/* the tab bar is the one surface the pages pass under: frosted */
+html[data-theme="glass"]:not(.no-gpu) #dots.pagebar:not(.glass-one),
+html[data-theme="glass"]:not(.no-gpu) #dots.pagebar.glass-one .page-all {
+  background: rgba(40, 40, 46, .5);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 40px rgba(0, 0, 0, .4);
+}
+html[data-theme="glass"]:not(.no-gpu) #dots.pagebar .dot.on,
+html[data-theme="glass"]:not(.no-gpu) #dots.pagebar .page-pause { background: rgba(255, 255, 255, .14); }
+/* solid, so the tabs that scroll under it do not show through */
+html[data-theme="glass"]:not(.no-gpu) #dots.pagebar:not(.glass-one) .page-all { background: #3a3a40; }
+html[data-theme="glass"]:not(.no-gpu) #overview { background: rgba(0, 0, 0, .55); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+html[data-theme="glass"]:not(.no-gpu) .ov-tile { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); }
+
+/* the glass made solid for whoever asks for less transparency */
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="glass"]:not(.no-gpu) .card,
+  html[data-theme="glass"]:not(.no-gpu) .ov-tile { background: var(--card); border-color: var(--rim); box-shadow: none; }
+  html[data-theme="glass"]:not(.no-gpu) #dots.pagebar:not(.glass-one),
+  html[data-theme="glass"]:not(.no-gpu) #dots.pagebar.glass-one .page-all { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="glass"] .ic,
+  html[data-theme="glass"] #dots.pagebar .dot,
+  html[data-theme="glass"] #dots.pagebar .page-all,
+  html[data-theme="glass"] #dots.pagebar .page-pause { transition: background .15s ease-out; }
+  html[data-theme="glass"] .ic:active,
+  html[data-theme="glass"] #dots.pagebar .dot:active,
+  html[data-theme="glass"] #dots.pagebar .page-all:active,
+  html[data-theme="glass"] #dots.pagebar .page-pause:active { transform: none; }
+}

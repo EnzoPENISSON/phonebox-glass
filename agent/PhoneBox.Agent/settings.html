@@ -546,6 +546,147 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   .grid2 { grid-template-columns: 1fr; }
   .deck { --cols: 3 !important; }
 }
+/* ---------- the glass look: the settings page as a current tablet's settings app, to match the panel's Glass theme ---
+   The system palette (light and dark) over a soft wallpaper, frosted glass for the cards, the sidebar and the header,
+   capsule buttons, large continuous corners, the system font with tracking set per size, and controls that answer on
+   the press itself. The rules above stay as they are; this layer only redefines the tokens and reshapes the controls.
+   The page runs in the computer's browser, with a GPU: real blur is affordable here, unlike on the panel's tablets. */
+:root {
+  --bg: #f2f2f7; --panel: #fff; --panel-2: #f2f2f7; --line: #d8d8dc; --text: #000; --muted: #6e6e73;
+  --accent: #007aff; --accent-ink: #fff; --danger: #ff3b30; --ok: #34c759; --warn: #ff9500;
+  --shadow: none;
+  --fill: rgba(118, 118, 128, .12);        /* a control's own fill: buttons, fields, the off switch */
+  --thumb: #fff;                            /* the selected segment */
+  --glass: rgba(255, 255, 255, .62);        /* a frosted surface over the wallpaper */
+  --rim: rgba(255, 255, 255, .7);           /* its bright edge */
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 8px 30px rgba(0, 0, 0, .06);
+  --wallpaper: radial-gradient(70% 60% at 12% 0%, rgba(0, 122, 255, .14), transparent 70%),
+    radial-gradient(60% 60% at 100% 30%, rgba(175, 82, 222, .12), transparent 70%), #f2f2f7;
+  --sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sf-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --ease: cubic-bezier(.32, .72, 0, 1);    /* a critically damped settle: quick, no overshoot */
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #000; --panel: #1c1c1e; --panel-2: #2c2c2e; --line: #38383a; --text: #fff; --muted: #98989f;
+    --accent: #0a84ff; --accent-ink: #fff; --danger: #ff453a; --ok: #30d158; --warn: #ff9f0a;
+    --fill: rgba(118, 118, 128, .24); --thumb: #636366;
+    --glass: rgba(44, 44, 48, .55); --rim: rgba(255, 255, 255, .1);
+    --glass-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 10px 32px rgba(0, 0, 0, .35);
+    --wallpaper: radial-gradient(70% 60% at 12% 0%, rgba(10, 132, 255, .22), transparent 70%),
+      radial-gradient(60% 60% at 100% 30%, rgba(191, 90, 242, .16), transparent 70%), #000; }
+}
+body { font-family: var(--sf); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; background: var(--wallpaper) fixed; }
+
+/* a material the page scrolls under, not an opaque strip with a rule below it */
+header {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  border-bottom-color: transparent;
+}
+header h1 { font-family: var(--sf-display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+@media (prefers-reduced-transparency: reduce) {
+  header { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: var(--line); }
+}
+
+/* large titles: tight leading and negative tracking as the type grows; small type stays near zero */
+h2 { font-family: var(--sf-display); font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; margin-bottom: 6px; }
+.lead { font-size: 14.5px; }
+/* frosted cards: a film of the page's colour over the wallpaper, a bright rim, light along the top edge */
+.card {
+  background: var(--glass); border: 1px solid var(--rim); border-radius: 24px; box-shadow: var(--glass-shadow); padding: 18px 22px;
+  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+}
+.card h3 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.field label { font-weight: 500; font-size: 12.5px; }
+.opt-section, .pal-cat { letter-spacing: .02em; text-transform: none; font-size: 13px; font-weight: 600; }
+
+/* buttons: filled and borderless, tinted text; the primary one carries the accent. A press answers at once */
+.btn, .icon-btn, .seg button, nav a, .idx-group a, .ptab, .pal {
+  transition: transform .12s var(--ease), background-color .15s ease, color .15s ease;
+}
+.btn { border: 0; background: var(--fill); color: var(--accent); font-weight: 600; border-radius: 999px; padding: 7px 16px; }
+.btn:hover { border-color: transparent; background: color-mix(in srgb, var(--accent) 10%, var(--fill)); }
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(.96); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: color-mix(in srgb, #000 10%, var(--accent)); }
+.btn.danger { color: var(--danger); }
+.btn:disabled { color: var(--muted); }
+.btn.primary:disabled { background: var(--fill); color: var(--muted); opacity: 1; }
+.btn.sm { border-radius: 999px; padding: 4px 12px; }
+.icon-btn { border: 0; background: var(--fill); border-radius: 50%; color: var(--accent); }
+
+/* fields: filled wells; focus is a soft accent ring rather than a hard border swap */
+input[type=text], input[type=number], input[type=time], input[type=url], input[type=password], input[type=search], select, textarea,
+.idx-filter input, .klipper-printer input[type=password], .octoprint-printer input[type=password] {
+  background: var(--fill); border: 1px solid transparent; border-radius: 12px;
+}
+input:focus, select:focus, textarea:focus, .idx-filter input:focus {
+  border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.check input { accent-color: var(--accent); }
+
+/* the switch: the familiar 51 × 31 track that turns green, its knob sliding with a damped settle */
+.switch { width: 51px; height: 31px; flex: 0 0 51px; }
+.switch span { background: color-mix(in srgb, var(--muted) 32%, transparent); transition: background-color .25s ease; }
+.switch span::after { left: 2px; top: 2px; width: 27px; height: 27px; box-shadow: 0 3px 8px rgba(0, 0, 0, .15), 0 3px 1px rgba(0, 0, 0, .06); transition: transform .3s var(--ease); }
+.switch input:checked + span { background: var(--ok); }
+.switch input:checked + span::after { left: 2px; transform: translateX(20px); }
+.switch input:focus-visible + span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* segmented control: one well, the chosen segment a raised thumb inside it */
+.seg { border: 0; background: var(--fill); border-radius: 999px; padding: 2px; gap: 2px; }
+.seg button { background: transparent; border-radius: 999px; font-weight: 500; }
+.seg button:hover:not(.on) { background: transparent; color: var(--text); }
+.seg button.on { background: var(--thumb); color: var(--text); font-weight: 600; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); }
+
+/* the sidebar: a floating pane of glass with rows like a settings list; the open one filled with the accent */
+#nav {
+  padding: 12px; background: var(--glass); border: 1px solid var(--rim); border-radius: 26px; box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+}
+nav a, .idx-group a, .idx-rest a { border-radius: 12px; }
+nav a { color: var(--text); }
+nav a::before { color: var(--accent); }
+nav a.on, .idx-rest a.on { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+nav a.on::before { color: #fff; }
+nav a:hover:not(.on), .idx-rest a:hover:not(.on) { background: var(--fill); }
+.idx-title, .idx-sub { border-radius: 8px; }
+
+/* the page list of the layout editor reads the same way */
+.ptab { border-radius: 12px; }
+.ptab:hover { background: var(--fill); }
+.ptab.on { background: var(--accent); border-color: transparent; color: #fff; }
+.ptab.on .pt-num, .ptab.on .pt-n { color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .18); }
+.pal:hover { background: var(--fill); border-color: transparent; }
+
+/* the status pill and the editor's tablet: a quiet chip, and a device frame like the panel's own black */
+.pill { background: var(--glass); border-color: var(--rim); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.pill.on { border-color: transparent; }
+.pill.on i { box-shadow: none; }
+.phone { background: #000; border: 1px solid #2c2c2e; border-radius: 30px; box-shadow: 0 12px 32px rgba(0, 0, 0, .22); }
+.wb { background: #2c2c2e; border-color: transparent; border-radius: 12px; }
+.wb small { color: #98989f; }
+.wb.sel { border-color: #0a84ff; box-shadow: 0 0 0 3px rgba(10, 132, 255, .35); }
+.canvas .cell { border-radius: 8px; background: rgba(255, 255, 255, .04); }
+
+/* sheets: a dimmed page behind a rounded card */
+.modal { background: rgba(0, 0, 0, .4); }
+.modal { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal-box { border: 1px solid var(--rim); border-radius: 28px; box-shadow: 0 24px 64px rgba(0, 0, 0, .3); }
+.toast { border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .icon-btn, .seg button, nav a, .idx-group a, .ptab, .pal, .switch span::after { transition: none; }
+  .btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body { background: var(--bg); }
+  .card, #nav, .pill { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .card, .modal-box { border: 1px solid var(--line); }
+  .btn, input[type=text], input[type=number], select, textarea { border: 1px solid var(--muted); }
+}
 </style>
 </head>
 <body>
@@ -918,7 +1059,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option><option value="instrument" data-i18n="s.display.theme.instrument">Instrument</option><option value="terminal" data-i18n="s.display.theme.terminal">Terminal</option></select></div>
+            <select data-bind="display.theme"><option value="glass" data-i18n="s.display.theme.glass">Glass</option><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="white" data-i18n="s.display.theme.white">White</option><option value="instrument" data-i18n="s.display.theme.instrument">Instrument</option><option value="terminal" data-i18n="s.display.theme.terminal">Terminal</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
           <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="display.artTint"> <span data-i18n="s.display.artTint">Tint the background with the album art</span></label>
         </div>
@@ -5557,7 +5698,7 @@ function fillDefaults() {
   cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, torch: 'off', torchMin: 5, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, replyOnStop: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
-    showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishSound: false, approvalSound: false, notifySound: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
+    showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishToastSec: 3, finishSound: false, approvalSound: false, notifySound: false, finishTone: 'rising', approvalTone: 'beeps', notifyTone: 'beeps', finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'glass', accent: '#2dd4bf' })) cfg.display[k] ??= v;
   cfg.charge ??= { enabled: false, min: 50, max: 80, method: 'ha' };
   cfg.steam ??= { enabled: false };
   cfg.slack ??= { enabled: false };

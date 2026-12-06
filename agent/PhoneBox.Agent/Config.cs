@@ -371,8 +371,8 @@ public sealed class DisplayConfig
     /// page holds more widgets. Off by default: turning it on changes how an arranged tablet looks.
     /// </summary>
     public bool TabletRows { get; set; }
-    /// <summary>default, amoled, midnight, warm, graphite, white, instrument or terminal.</summary>
-    public string Theme { get; set; } = "default";
+    /// <summary>glass (the look a panel starts with), default, amoled, midnight, warm, graphite, white, instrument or terminal.</summary>
+    public string Theme { get; set; } = "glass";
     /// <summary>Reduce motion and fast widget refreshes on e-ink displays.</summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool EInk { get; set; }
@@ -1045,8 +1045,9 @@ public sealed class ShortcutValue
 /// <summary>Reads/writes config.json; external edits are picked up on the next request.</summary>
 public sealed partial class ConfigStore(string path)
 {
-    /// <summary>Pages a fresh install (or an empty page list) starts with.</summary>
-    public static readonly string[] DefaultPages = ["home", "ai", "work", "system", "procs", "deck"];
+    /// <summary>Pages a fresh install (or an empty page list) starts with: one, the home page. The other templates are a
+    /// tap away in the layout editor; a first panel with nine pages to swipe through is more than most people want.</summary>
+    public static readonly string[] DefaultPages = ["home"];
 
     public static readonly JsonSerializerOptions ReadOpts = new()
     {
@@ -1246,7 +1247,8 @@ public sealed partial class ConfigStore(string path)
         c.WorkBuddy.TimeoutSec = Math.Clamp(c.WorkBuddy.TimeoutSec, 10, 3600);
         c.Display ??= new();
         c.Display.Appearance?.Normalize();
-        c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" ? c.Display.Theme : "default";
+        // "drive" was the glass theme's first name
+        c.Display.Theme = c.Display.Theme is "default" or "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "glass" ? c.Display.Theme : "glass";
         c.Display.Hour12 = Hour12JsonConverter.Normalize(c.Display.Hour12);
         c.Display.WeekStart = c.Display.WeekStart is "auto" or "sunday" ? c.Display.WeekStart : "monday";
         c.Display.PageBar = c.Display.PageBar is "dots" or "auto" or "bar" or "hidden" ? c.Display.PageBar : "dots";

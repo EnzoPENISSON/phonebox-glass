@@ -2573,7 +2573,8 @@ W.gpu = {
           g.clock != null ? tpv('Core {n} MHz', { n: Math.round(g.clock) }) : null,
           g.memClock != null ? tpv('Memory {n} MHz', { n: Math.round(g.memClock) }) : null,
           g.fan != null ? tpv('Fan {n}%', { n: Math.round(g.fan) }) + (g.fanRpm != null ? ' · ' + tpv('{n} rpm', { n: Math.round(g.fanRpm) }) : '')
-            : g.fanRpm != null ? tpv('Fan {n} rpm', { n: Math.round(g.fanRpm) }) : null,
+            // 0 rpm with no duty cycle is a card resting in its zero-RPM mode (AMD and most others stop the fans when cool)
+            : g.fanRpm === 0 ? tp('Fan stopped') : g.fanRpm != null ? tpv('Fan {n} rpm', { n: Math.round(g.fanRpm) }) : null,
           g.driver ? tpv('Driver {version}', { version: g.driver }) : null,
           g.source ? g.source.split('+').map((x) => GPU_SOURCE[x] || x).join(' + ') : null,
         ].filter(Boolean).map((t) => h('span', 'chip', t)));

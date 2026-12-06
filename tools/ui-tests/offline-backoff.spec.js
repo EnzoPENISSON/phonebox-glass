@@ -67,3 +67,24 @@ test('a stream that answered starts the next outage with a fresh back-off', asyn
   expect(after.length).toBeGreaterThanOrEqual(2);
   expect(after[1] - after[0]).toBeLessThanOrEqual(2500); // 2 s, a fresh streak; not another 10 s
 });
+
+test('a stream whose "open" came before the page loaded still stops the poll', async ({ page }) => {
+  // at app start the shell connects and sends "open" before a slow tablet has loaded the page: only states arrive.
+  // The poll must still stand down, or it asks for the state every second next to the stream and the panel draws twice
+  await page.clock.install({ time: new Date('2026-01-01T12:00:00Z') });
+  await page.goto('/panel/');
+  await page.evaluate(() => {
+    const demo = window.fetch;
+    window.__polls = [];
+    window.fetch = async (input, init) => {
+      if (String(typeof input === 'string' ? input : input.url).includes('/api/state')) window.__polls.push(Date.now());
+      return demo(input, init);
+    };
+    window.__feed = setInterval(() => window.onAgentStream('state', JSON.stringify({ ts: Date.now() })), 1000);
+  });
+  await page.clock.runFor(2_000); // the first streamed states arrive
+  const from = await page.evaluate(() => window.__polls.length);
+  await page.clock.runFor(10_000);
+  expect(await page.evaluate(() => window.__polls.length) - from).toBeLessThanOrEqual(1);
+  await page.evaluate(() => clearInterval(window.__feed));
+});
