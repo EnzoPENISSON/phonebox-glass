@@ -9,7 +9,8 @@ PC stats, music, AI coding sessions and touch controls over USB or Wi-Fi. Window
 <p align="center">
   <a href="#install-from-source"><b>Install</b></a> ·
   <a href="#whats-different-in-this-fork"><b>What's different</b></a> ·
-  <a href="#credits-and-licence"><b>Credits</b></a>
+  <a href="#credits-and-licence"><b>Credits</b></a> ·
+  <a href="https://buymeacoffee.com/enzop2503o"><b>☕ Buy me a coffee</b></a>
 </p>
 
 PhoneBox Glass is a fork of [PhoneBox](https://github.com/ersinkoc/phonebox) by Ersin KOÇ. It keeps everything the
@@ -138,6 +139,12 @@ The [installation guide](docs/SETUP.md), the [user guide](docs/GUIDE.md) and the
 
 To profile the panel on a device: enable USB debugging, `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`,
 and use Chrome DevTools (or `adb shell dumpsys gfxinfo net.oxog.phonebox.deskpanel` for frame times).
+
+## Support
+
+If PhoneBox Glass brought an old tablet back to life on your desk, you can
+[buy me a coffee](https://buymeacoffee.com/enzop2503o). To support the original PhoneBox, see
+[its project page](https://github.com/ersinkoc/phonebox#sponsor).
 
 ## Credits and licence
 
