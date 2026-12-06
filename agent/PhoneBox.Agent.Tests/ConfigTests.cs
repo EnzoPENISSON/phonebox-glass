@@ -1295,6 +1295,29 @@ public class DisplayThemeConfigTests
     public void NormalizesThemeOnSave(string input, string expected) =>
         Assert.Equal(expected, SavedDisplay(input).Theme);
 
+    // the fork updates from its own releases; a config carried over from the original PhoneBox still names its repo
+    [Theory]
+    [InlineData("""{}""", UpdateConfig.DefaultRepo)]
+    [InlineData("""{"updates":{"repo":""}}""", UpdateConfig.DefaultRepo)]
+    [InlineData("""{"updates":{"repo":"ersinkoc/phonebox"}}""", UpdateConfig.DefaultRepo)]
+    [InlineData("""{"updates":{"repo":"someone/other-fork"}}""", "someone/other-fork")]
+    public void UpdatesComeFromTheForkUnlessAnotherRepoIsChosen(string input, string expected)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"phonebox-updates-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(path, "{}");
+            var store = new ConfigStore(path);
+            Assert.Null(store.Save(input));
+            Assert.Equal(expected, store.Get().Updates.Repo);
+        }
+        finally
+        {
+            File.Delete(path);
+            File.Delete(path + ".bak");
+        }
+    }
+
     [Theory]
     [InlineData("""{"display":{"eInk":true}}""", true)]
     [InlineData("""{"display":{"eInk":false}}""", false)]

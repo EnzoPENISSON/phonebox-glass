@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-06
+
+The first release of **PhoneBox Glass**, a fork of PhoneBox. It updates from this fork's releases
+(EnzoPENISSON/phonebox-glass); a config carried over from the original PhoneBox is switched to them, since the original's
+releases would replace the fork's agent and app.
+
+**New look:** the Glass theme, the default for new setups (Settings › General › Display › Theme; the earlier looks are
+still there). Large continuous corners, bold tight type, grey sentence-case labels with a coloured dot per metric, and a
+floating capsule tab bar at the foot of the screen in place of the page dots; with one page only a round overview key is
+left. Real glass (wallpaper, see-through tiles, a frosted tab bar) where the phone has a GPU, solid glass where it has
+none. The settings page gets frosted cards, a floating glass sidebar, capsule buttons and iOS-style switches.
+
+- One page to start: a fresh config has only the Home page; the other templates are in the layout editor.
+- Old tablets without a usable GPU (an OpenGL ES 2.0-only Mali-400, say, which current WebViews draw on the CPU): the
+  panel detects them and leaves out the full-screen ambient glow (~300 ms a frame), moves the media bar once a second
+  with the clock, and draws the metric charts as SVG, since such a WebView never shows a canvas. On a Galaxy Tab E the
+  idle renderer went from ~107 % to ~35 % of a core and a frame from 344 ms to 23–45 ms.
+- For every phone: a live stream whose "open" signal arrived before the page had loaded no longer leaves the panel
+  polling the computer every second alongside it, and unchanged song text is no longer rewritten every second.
+- The GPU card says "Fan stopped" for a card resting in its zero-RPM mode, instead of "Fan 0 rpm".
+- The overview keeps each page in the screen's shape, also when there is only one.
+
+The changes below were merged from the original PhoneBox after its 0.10.13.
 
 **New widget:** Website status, in the Web & data category: whether your websites are up, with each one's response time
 or, when it is down, its status code and why. Add it from the page editor's catalog.

@@ -104,6 +104,10 @@ def check_languages():
     readmes.update({code: root / f'docs/README.{code}.md' for code in codes - {'en'}})
     assert set((root / 'docs').glob('README.*.md')) == set(readmes.values()) - {readmes['en']}
     for code, path in readmes.items():
+        # PhoneBox Glass: the English README is the fork's own and does not link the translations, which still describe
+        # the original PhoneBox; the translations keep their language bar
+        if code == 'en':
+            continue
         content = path.read_text(encoding='utf-8')
         first_links = re.search(r'<h1[^>]*>PhoneBox</h1>\s*<p[^>]*>(.*?)</p>', content, re.S)[1]
         links = {(path.parent / href).resolve() for href in re.findall(r'href="([^"]+)"', first_links)}

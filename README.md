@@ -14,8 +14,8 @@ PC stats, music, AI coding sessions and touch controls over USB or Wi-Fi. Window
 </p>
 
 PhoneBox Glass is a fork of [PhoneBox](https://github.com/ersinkoc/phonebox) by Ersin KOÇ. It keeps everything the
-original does (a full-screen Android app, a small desktop agent, a browser-based layout editor with 150+ widgets and
-30+ templates) and changes three things: how the panel looks, how fast it runs on old tablets, and how much it shows
+original does (a full-screen Android app, a small desktop agent, a browser-based layout editor with **153 widgets** and
+**31 templates**) and changes three things: how the panel looks, how fast it runs on old tablets, and how much it shows
 you on day one.
 
 <table>
